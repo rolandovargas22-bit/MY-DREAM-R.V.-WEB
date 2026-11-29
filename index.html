@@ -63,7 +63,10 @@ function editService(id){let x=data.find(s=>s.id===id);if(!x)return;$("svcId").v
 function deleteService(id){if(confirm("¿Eliminar este servicio?")){data=data.filter(x=>x.id!==id);save();render();adminList()}}
 $("lang").innerHTML=Object.entries({es:"🇪🇸 Español",en:"🇬🇧 English",fr:"🇫🇷 Français",pt:"🇵🇹 Português",it:"🇮🇹 Italiano",de:"🇩🇪 Deutsch"}).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
 $("lang").onchange=e=>{lang=e.target.value;setLanguage()};$("editBtn").style.display="none";
-$("editBtn").onclick=()=>{alert("Debes iniciar sesión como administrador.")};
+const editButton = $("editBtn");
+const adminMode = new URLSearchParams(window.location.search).get("admin") === "1";
+editButton.style.display = adminMode ? "" : "none";
+editButton.onclick = openAdmin;
 
 $("saveSvc").onclick=async()=>{
   let name=$("svcName").value.trim();
