@@ -62,7 +62,8 @@ function adminList(){$("adminList").innerHTML="<h3>Servicios actuales</h3>"+data
 function editService(id){let x=data.find(s=>s.id===id);if(!x)return;$("svcId").value=x.id;$("svcName").value=x.name;$("svcCategory").value=x.category;$("svcPrice").value=x.price||"";$("svcDesc").value=x.desc||"";$("svcImgUrl").value=x.img||"";$("svcVideo").value=x.video||"";window.currentPhotos=x.photos||[]}
 function deleteService(id){if(confirm("¿Eliminar este servicio?")){data=data.filter(x=>x.id!==id);save();render();adminList()}}
 $("lang").innerHTML=Object.entries({es:"🇪🇸 Español",en:"🇬🇧 English",fr:"🇫🇷 Français",pt:"🇵🇹 Português",it:"🇮🇹 Italiano",de:"🇩🇪 Deutsch"}).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
-$("lang").onchange=e=>{lang=e.target.value;setLanguage()};$("editBtn").onclick=()=>{$("waNumber").value=settings.wa;$("fbUrl").value=settings.fb;$("igUrl").value=settings.ig;$("ttUrl").value=settings.tt;adminList();$("adminModal").classList.add("open")};
+$("lang").onchange=e=>{lang=e.target.value;setLanguage()};$("editBtn").style.display="none";
+$("editBtn").onclick=()=>{alert("Debes iniciar sesión como administrador.")};
 
 $("saveSvc").onclick=async()=>{
   let name=$("svcName").value.trim();
