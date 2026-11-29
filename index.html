@@ -152,3 +152,108 @@ window.supabaseClient = window.supabase.createClient(
   "sb_publishable_NMdvnMsWAvWLR-PkGCdHMA_Apuxd3C1"
 );
 </script></body></html>
+<script>
+(function () {
+  const loginBox = document.createElement("div");
+  loginBox.id = "mdrvLogin";
+  loginBox.style.cssText =
+    "display:none;position:fixed;inset:0;background:#000b;z-index:9999;align-items:center;justify-content:center;padding:20px";
+
+  loginBox.innerHTML = `
+    <div style="background:white;padding:25px;border-radius:16px;width:100%;max-width:380px">
+      <h2>Acceso de administrador</h2>
+      <label>Correo electrónico</label>
+      <input id="mdrvEmail" type="email" autocomplete="username"
+        style="display:block;width:100%;padding:12px;margin:8px 0 15px">
+      <label>Contraseña</label>
+      <input id="mdrvPassword" type="password" autocomplete="current-password"
+        style="display:block;width:100%;padding:12px;margin:8px 0 15px">
+      <p id="mdrvLoginError" style="color:#b91c1c"></p>
+      <button id="mdrvLoginButton"
+        style="background:#102b43;color:white;padding:12px;border:0;border-radius:10px;width:100%">
+        Iniciar sesión
+      </button>
+      <button id="mdrvCancelLogin"
+        style="margin-top:10px;padding:10px;border:0;border-radius:10px;width:100%">
+        Cancelar
+      </button>
+    </div>
+  `;
+
+  document.body.appendChild(loginBox);
+
+  async function openAdmin() {
+    const { data, error } =
+      await window.supabaseClient.auth.getSession();
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    if (!data.session) {
+      loginBox.style.display = "flex";
+      return;
+    }
+
+    $("waNumber").value = settings.wa || "";
+    $("fbUrl").value = settings.fb || "";
+    $("igUrl").value = settings.ig || "";
+    $("ttUrl").value = settings.tt || "";
+    adminList();
+    $("adminModal").classList.add("open");
+  }
+
+  $("editBtn").onclick = openAdmin;
+
+  $("mdrvCancelLogin").onclick = () => {
+    loginBox.style.display = "none";
+  };
+
+  $("mdrvLoginButton").onclick = async () => {
+    const email = $("mdrvEmail").value.trim();
+    const password = $("mdrvPassword").value;
+    const button = $("mdrvLoginButton");
+    const errorText = $("mdrvLoginError");
+
+    errorText.textContent = "";
+
+    if (!email || !password) {
+      errorText.textContent = "Completa el correo y la contraseña.";
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Verificando...";
+
+    try {
+      const { error } =
+        await window.supabaseClient.auth.signInWithPassword({
+          email,
+          password
+        });
+
+      if (error) throw error;
+
+      $("mdrvPassword").value = "";
+      loginBox.style.display = "none";
+
+      $("waNumber").value = settings.wa || "";
+      $("fbUrl").value = settings.fb || "";
+      $("igUrl").value = settings.ig || "";
+      $("ttUrl").value = settings.tt || "";
+
+      adminList();
+      $("adminModal").classList.add("open");
+
+    } catch (error) {
+      errorText.textContent = "No se pudo iniciar sesión: " + error.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Iniciar sesión";
+    }
+  };
+})();
+</script>
+</body>
+</html>
