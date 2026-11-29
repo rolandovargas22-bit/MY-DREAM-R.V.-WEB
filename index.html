@@ -63,8 +63,82 @@ function editService(id){let x=data.find(s=>s.id===id);if(!x)return;$("svcId").v
 function deleteService(id){if(confirm("¿Eliminar este servicio?")){data=data.filter(x=>x.id!==id);save();render();adminList()}}
 $("lang").innerHTML=Object.entries({es:"🇪🇸 Español",en:"🇬🇧 English",fr:"🇫🇷 Français",pt:"🇵🇹 Português",it:"🇮🇹 Italiano",de:"🇩🇪 Deutsch"}).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
 $("lang").onchange=e=>{lang=e.target.value;setLanguage()};$("editBtn").onclick=()=>{$("waNumber").value=settings.wa;$("fbUrl").value=settings.fb;$("igUrl").value=settings.ig;$("ttUrl").value=settings.tt;adminList();$("adminModal").classList.add("open")};
-$("saveSvc").onclick=async()=>{let name=$("svcName").value.trim();if(!name){alert("Escribe un nombre");return}let id=$("svcId").value||String(Date.now()),img=$("svcImgUrl").value.trim();let file=$("svcImgFile").files[0];if(file){img=await fileToData(file)}let more=Array.from($("svcMore").files);let photos=window.currentPhotos||[];for(let f of more)photos.push(await fileToData(f));let item={id,name,category:$("svcCategory").value,price:$("svcPrice").value,desc:$("svcDesc").value,img:img||(data.find(x=>x.id===id)?.img)||"",photos,video:$("svcVideo").value};let ix=data.findIndex(x=>x.id===id);if(ix>=0)data[ix]=item;else data.unshift(item);settings.wa=$("waNumber").value;settings.fb=$("fbUrl").value;settings.ig=$("igUrl").value;settings.tt=$("ttUrl").value;save();render();adminList();clearForm();alert("Guardado en este navegador.")};
-function fileToData(file){return new Promise(r=>{let reader=new FileReader();reader.onload=()=>r(reader.result);reader.readAsDataURL(file)})}
+
+$("saveSvc").onclick=async()=>{
+  let name=$("svcName").value.trim();
+  if(!name){alert("Escribe un nombre");return}
+
+  const btn=$("saveSvc");
+  btn.disabled=true;
+  btn.textContent="Guardando...";
+
+  try {
+    let id=$("svcId").value||String(Date.now());
+    let img=$("svcImgUrl").value.trim();
+    let file=$("svcImgFile").files[0];
+
+    if(file) img=await fileToData(file);
+
+    let more=Array.from($("svcMore").files);
+    let photos=window.currentPhotos||[];
+
+    for(let f of more) photos.push(await fileToData(f));
+
+    let item={
+      id,
+      name,
+      category:$("svcCategory").value,
+      price:$("svcPrice").value,
+      desc:$("svcDesc").value,
+      img:img||(data.find(x=>x.id===id)?.img)||"",
+      photos,
+      video:$("svcVideo").value
+    };
+
+    const registro={
+      id:item.id,
+      nombre:item.name,
+      categoria:item.category,
+      descripcion:item.desc,
+      precio:item.price,
+      imagen:item.img,
+      galeria:item.photos,
+      video:item.video,
+      publicado:true,
+      orden:0
+    };
+
+    const {error}=await window.supabaseClient
+      .from("servicios")
+      .upsert(registro);
+
+    if(error) throw error;
+
+    let ix=data.findIndex(x=>x.id===id);
+    if(ix>=0) data[ix]=item;
+    else data.unshift(item);
+
+    settings.wa=$("waNumber").value;
+    settings.fb=$("fbUrl").value;
+    settings.ig=$("igUrl").value;
+    settings.tt=$("ttUrl").value;
+
+    save();
+    render();
+    adminList();
+    clearForm();
+
+    alert("Servicio guardado correctamente en Supabase.");
+
+  } catch(error) {
+    console.error(error);
+    alert("No se pudo guardar en Supabase: "+error.message);
+  } finally {
+    btn.disabled=false;
+    btn.textContent="Guardar servicio";
+  }
+};
+  {return new Promise(r=>{let reader=new FileReader();reader.onload=()=>r(reader.result);reader.readAsDataURL(file)})}
 $("clearSvc").onclick=clearForm;$("qrBtn").onclick=()=>{let u=$("pageUrl").value.trim();if(!u){alert("Escribe la URL de tu web");return}$("qrImg").innerHTML=`<img alt="QR de la web" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(u)}">`};
 $("exportBtn").onclick=()=>{let blob=new Blob([JSON.stringify({data,settings},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="my-dream-rv-backup.json";a.click();URL.revokeObjectURL(a.href)};
 $("importFile").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let o=JSON.parse(await f.text());data=o.data;settings=o.settings||settings;save();render();adminList();alert("Copia importada")}catch{alert("Archivo no válido")}};
