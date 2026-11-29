@@ -204,7 +204,31 @@ window.supabaseClient = window.supabase.createClient(
     $("adminModal").classList.add("open");
   }
 
-  $("editBtn").onclick = openAdmin;
+  
+const editButton = $("editBtn");
+
+// Ocultar inicialmente el botón para los visitantes
+editButton.style.display = "none";
+
+// Mostrarlo solamente si existe una sesión iniciada
+window.supabaseClient.auth.getSession().then(({data, error}) => {
+  if (!error && data.session) {
+    editButton.style.display = "";
+  }
+});
+
+// Controlar los cambios de sesión
+window.supabaseClient.auth.onAuthStateChange((event, session) => {
+  editButton.style.display = session ? "" : "none";
+
+  if (!session) {
+    $("adminModal").classList.remove("open");
+  }
+});
+
+// Abrir administración
+editButton.onclick = openAdmin;
+  
 
   $("mdrvCancelLogin").onclick = () => {
     loginBox.style.display = "none";
