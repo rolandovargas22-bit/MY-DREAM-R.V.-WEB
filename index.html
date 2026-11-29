@@ -138,7 +138,7 @@ $("saveSvc").onclick=async()=>{
     btn.textContent="Guardar servicio";
   }
 };
-  {return new Promise(r=>{let reader=new FileReader();reader.onload=()=>r(reader.result);reader.readAsDataURL(file)})}
+function fileToData(file){return new Promise(r=>{let reader=new FileReader();reader.onload=()=>r(reader.result);reader.readAsDataURL(file)})}
 $("clearSvc").onclick=clearForm;$("qrBtn").onclick=()=>{let u=$("pageUrl").value.trim();if(!u){alert("Escribe la URL de tu web");return}$("qrImg").innerHTML=`<img alt="QR de la web" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(u)}">`};
 $("exportBtn").onclick=()=>{let blob=new Blob([JSON.stringify({data,settings},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="my-dream-rv-backup.json";a.click();URL.revokeObjectURL(a.href)};
 $("importFile").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let o=JSON.parse(await f.text());data=o.data;settings=o.settings||settings;save();render();adminList();alert("Copia importada")}catch{alert("Archivo no válido")}};
@@ -151,7 +151,7 @@ window.supabaseClient = window.supabase.createClient(
   "https://orqvneqwstngwuomjpcr.supabase.co",
   "sb_publishable_NMdvnMsWAvWLR-PkGCdHMA_Apuxd3C1"
 );
-</script></body></html>
+</script>
 <script>
 (function () {
   const loginBox = document.createElement("div");
@@ -254,6 +254,7 @@ window.supabaseClient = window.supabase.createClient(
     }
   };
 })();
-</script>
+</script></body>
+</html>
 </body>
 </html>
