@@ -64,8 +64,9 @@ function deleteService(id){if(confirm("¿Eliminar este servicio?")){data=data.fi
 $("lang").innerHTML=Object.entries({es:"🇪🇸 Español",en:"🇬🇧 English",fr:"🇫🇷 Français",pt:"🇵🇹 Português",it:"🇮🇹 Italiano",de:"🇩🇪 Deutsch"}).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
 $("lang").onchange=e=>{lang=e.target.value;setLanguage()};$("editBtn").style.display="none";
 const editButton = $("editBtn");
-const adminMode = new URLSearchParams(window.location.search).get("admin") === "1";
-editButton.style.display = adminMode ? "" : "none";
+let adminMode = false;
+editButton.style.display = "none";
+
 editButton.onclick = openAdmin;
 
 $("saveSvc").onclick=async()=>{
@@ -112,9 +113,9 @@ $("saveSvc").onclick=async()=>{
       orden:0
     };
 
-    const {error}=await window.supabaseClient
-      .from("servicios")
-      .upsert(registro);
+     const { error } = await window.supabaseClient
+  .from("servicios")
+  .upsert(registro);
 
     if(error) throw error;
 
