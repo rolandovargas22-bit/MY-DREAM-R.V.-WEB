@@ -31,6 +31,22 @@
 .about{background:linear-gradient(135deg,#fff8e9 0%,#f0fbf7 100%)}
 .contact{background:linear-gradient(120deg,#073b4c 0%,#0e6670 100%)}
 
+
+
+/* PORTADA TROPICAL RESTAURADA: menú integrado sobre la fotografía */
+.topbar{position:absolute;top:0;left:0;right:0;z-index:30;background:rgba(4,35,48,.58);color:#e8fbff;border-bottom:1px solid #ffffff22}
+.header{position:absolute;top:34px;left:0;right:0;z-index:29;background:transparent;border:0;backdrop-filter:none;box-shadow:none}
+.nav{max-width:1240px;padding:14px 22px}
+.brand{color:#fff;text-shadow:0 1px 8px #001b2b88}
+.brand small{color:#b9f3ec}
+.navlinks a{color:#fff;text-shadow:0 1px 8px #001b2b88}
+.navlinks a:hover{color:#ffe39a}
+.lang{background:#ffffffed;border-color:#ffffff88}
+.hero{min-height:590px;padding-top:78px;background-image:linear-gradient(90deg,rgba(3,35,48,.76) 0%,rgba(5,74,83,.48) 52%,rgba(5,91,99,.08) 100%),url('https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=2000&q=85');background-position:center;background-size:cover}
+.hero-inner{padding-top:110px;padding-bottom:76px}
+@media(max-width:850px){.header{top:34px}.nav{padding:10px 16px}.navlinks{display:none}.hero{min-height:560px}.hero-inner{padding-top:120px}}
+@media(max-width:560px){.topbar{font-size:10px;padding:7px 8px}.header{top:29px}.nav{padding:8px 12px}.brand{font-size:12px}.brand .logo{width:46px;height:46px;min-width:46px}.hero{min-height:570px}.hero-inner{padding:120px 18px 56px}.hero h1{font-size:clamp(36px,10vw,48px)}}
+
 </style>
 </head>
 <body>
