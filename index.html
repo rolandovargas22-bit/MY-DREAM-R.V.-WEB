@@ -68,4 +68,80 @@ pt:{navServices:"Serviços",navAbout:"Sobre nós",navContact:"Contato",heroTitle
 it:{navServices:"Servizi",navAbout:"Chi siamo",navContact:"Contatti",heroTitle:"La tua prossima avventura inizia a Punta Cana",heroText:"Escursioni, trasferimenti, alloggi e servizi per goderti ogni momento del viaggio.",explore:"Esplora i servizi",servicesTitle:"I nostri servizi",servicesText:"Tutto ciò che serve per vivere Punta Cana a modo tuo.",aboutTitle:"Rendiamo il viaggio più semplice",aboutText:"MY DREAM R.V. PUNTA CANA riunisce escursioni, trasporti, noleggi e alloggi.",contactUs:"Contattaci",contactTitle:"Pronto a organizzare la tua esperienza?",contactText:"Scrivici su WhatsApp.",all:"Tutti",details:"Dettagli",consult:"Contattaci"},
 de:{navServices:"Angebote",navAbout:"Über uns",navContact:"Kontakt",heroTitle:"Dein nächstes Abenteuer beginnt in Punta Cana",heroText:"Ausflüge, Transfers, Unterkünfte und Services für eine unvergessliche Reise.",explore:"Angebote entdecken",servicesTitle:"Unsere Angebote",servicesText:"Alles, was du für Punta Cana brauchst.",aboutTitle:"Wir machen deine Reise einfacher",aboutText:"MY DREAM R.V. PUNTA CANA bietet Ausflüge, Transport, Mietangebote und Unterkünfte.",contactUs:"Kontaktiere uns",contactTitle:"Bereit, dein Erlebnis zu planen?",contactText:"Schreib uns über WhatsApp.",all:"Alle",details:"Details",consult:"Anfragen"}
 };
-let lang="es", services=[], settings={wa:"18099435167",fb:"",ig:"",t
+let lang="es", services=[], settings={wa:"18099435167",fb:"",ig:"",tt:""}, supabaseClient=null, session=null, backendReady=false;
+const categories=["Excursiones","Traslados","Alquileres de vehículos","Airbnb","Resort / hoteles","Otros servicios"];
+function tr(k){return (translations[lang]||translations.es)[k]||translations.es[k]||k}
+const categoryTranslations = {
+  es:{"Todos":"Todos","Excursiones":"Excursiones","Traslados":"Traslados","Alquileres de vehículos":"Alquileres de vehículos","Airbnb":"Airbnb","Resort / hoteles":"Resort / hoteles","Otros servicios":"Otros servicios"},
+  en:{"Todos":"All","Excursiones":"Excursions","Traslados":"Transfers","Alquileres de vehículos":"Vehicle rentals","Airbnb":"Airbnb","Resort / hoteles":"Resorts / hotels","Otros servicios":"Other services"},
+  fr:{"Todos":"Tous","Excursiones":"Excursions","Traslados":"Transferts","Alquileres de vehículos":"Location de véhicules","Airbnb":"Airbnb","Resort / hoteles":"Complexes hôteliers / hôtels","Otros servicios":"Autres services"},
+  pt:{"Todos":"Todos","Excursiones":"Excursões","Traslados":"Traslados","Alquileres de vehículos":"Aluguel de veículos","Airbnb":"Airbnb","Resort / hoteles":"Resorts / hotéis","Otros servicios":"Outros serviços"},
+  it:{"Todos":"Tutti","Excursiones":"Escursioni","Traslados":"Trasferimenti","Alquileres de vehículos":"Noleggio veicoli","Airbnb":"Airbnb","Resort / hoteles":"Resort / hotel","Otros servicios":"Altri servizi"},
+  de:{"Todos":"Alle","Excursiones":"Ausflüge","Traslados":"Transfers","Alquileres de vehículos":"Mietwagen","Airbnb":"Airbnb","Resort / hoteles":"Resorts / Hotels","Otros servicios":"Weitere Services"}
+};
+function categoryLabel(category){return categoryTranslations[lang]?.[category]||category}
+function detectDeviceLanguage(){
+  const candidates = Array.isArray(navigator.languages) && navigator.languages.length
+    ? navigator.languages
+    : [navigator.language || "es"];
+  for(const candidate of candidates){
+    const code = String(candidate).toLowerCase().split(/[-_]/)[0];
+    if(translations[code]) return code;
+  }
+  return "es";
+}
+function safeUrl(v){try{const u=new URL(v);return ["http:","https:"].includes(u.protocol)?u.href:""}catch{return ""}}
+function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function waUrl(){let n=String(settings.wa||"18099435167").replace(/\D/g,"");return "https://wa.me/"+(n||"18099435167")}
+function updateContact(){const u=waUrl();$("contactWhatsApp").href=u;$("floatWhatsApp").href=u;$("contactWhatsApp").textContent="WhatsApp · +1 809 943 5167";const links=[["Facebook",settings.fb],["Instagram",settings.ig],["TikTok",settings.tt]].filter(x=>safeUrl(x[1]));$("socialLinks").innerHTML=links.map(([n,u])=>`<a href="${escapeHtml(safeUrl(u))}" target="_blank" rel="noopener">${n}</a>`).join("")}
+function renderFilters(){let selected=window.activeCategory||"Todos";$("filters").innerHTML=[ "Todos",...categories].map(c=>`<button class="filter ${selected===c?"active":""}" data-cat="${escapeHtml(c)}">${escapeHtml(c==="Todos"?tr("all"):categoryLabel(c))}</button>`).join("");$("filters").querySelectorAll("button").forEach(b=>b.onclick=()=>{window.activeCategory=b.dataset.cat;renderFilters();renderServices()})}
+function renderServices(){const selected=window.activeCategory||"Todos";const list=services.filter(s=>selected==="Todos"||s.category===selected).sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0));$("serviceGrid").innerHTML=list.length?list.map(s=>`<article class="service"><img loading="lazy" src="${escapeHtml(s.image_url||"")}" alt="${escapeHtml(s.title)}" onerror="this.outerHTML='<div class=&quot;placeholder&quot;>✦</div>'"><div class="service-body"><span class="tag">${escapeHtml(categoryLabel(s.category||"Servicio"))}</span><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml((s.description||"").slice(0,145))}${(s.description||"").length>145?"…":""}</p><div class="service-actions"><button class="btn btn-dark" data-detail="${escapeHtml(s.id)}">${tr("details")}</button><a class="btn btn-outline" href="${waUrl()}?text=${encodeURIComponent("Hola, deseo información sobre: "+s.title)}" target="_blank" rel="noopener">${tr("consult")}</a></div></div></article>`).join(""):`<div class="empty">Todavía no hay servicios publicados en esta categoría. Vuelve pronto.</div>`;$("serviceGrid").querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>showDetail(b.dataset.detail))}
+function showDetail(id){const s=services.find(x=>String(x.id)===String(id));if(!s)return;$("detailTitle").textContent=s.title;let media=Array.isArray(s.media_urls)?s.media_urls:[];let gallery=media.map(u=>{let x=safeUrl(u);if(!x)return "";return /\.(mp4|webm|mov)(\?.*)?$/i.test(x)?`<video controls src="${escapeHtml(x)}"></video>`:`<img loading="lazy" src="${escapeHtml(x)}" alt="">`}).join("");$("detailContent").innerHTML=`${safeUrl(s.image_url)?`<img class="detail-image" src="${escapeHtml(safeUrl(s.image_url))}" alt="${escapeHtml(s.title)}">`:""}<p class="tag">${escapeHtml(categoryLabel(s.category||"Servicio"))}</p><p style="line-height:1.75;white-space:pre-wrap">${escapeHtml(s.description||"Solicita más información por WhatsApp.")}</p>${s.price?`<p><strong>Precio:</strong> ${escapeHtml(s.price)}</p>`:""}${gallery?`<div class="detail-gallery">${gallery}</div>`:""}<a class="btn btn-dark" style="margin-top:18px" href="${waUrl()}?text=${encodeURIComponent("Hola, deseo información sobre: "+s.title)}" target="_blank" rel="noopener">Consultar por WhatsApp</a>`;$("detailModal").classList.add("open")}
+function localLoad(){try{services=JSON.parse(localStorage.getItem("mdrv_services_v2")||"[]");settings={...settings,...JSON.parse(localStorage.getItem("mdrv_settings_v2")||"{}")}}catch{services=[]}}
+function localSave(){localStorage.setItem("mdrv_services_v2",JSON.stringify(services));localStorage.setItem("mdrv_settings_v2",JSON.stringify(settings))}
+
+async function loadData(){
+  if(supabaseClient){
+    try{
+      const [sr,cr] = await Promise.all([
+        supabaseClient.from("servicios").select("*").order("orden",{ascending:true}),
+        supabaseClient.from("site_settings").select("*").eq("id",1).maybeSingle()
+      ]);
+      if(!sr.error){
+        services=(sr.data||[]).filter(r=>r.publicado!==false).map(normalizeRow);
+        backendReady=true;
+      } else {
+        console.warn("Supabase servicios:",sr.error.message);
+      }
+      if(!cr.error && cr.data){
+        settings={wa:cr.data.wa||settings.wa,fb:cr.data.fb||"",ig:cr.data.ig||"",tt:cr.data.tt||""};
+      }
+    }catch(e){console.warn(e)}
+  }
+  if(!backendReady) localLoad();
+  renderFilters(); renderServices(); updateContact();
+}
+function normalizeRow(r){
+  const parseList=v=>{
+    if(Array.isArray(v)) return v;
+    if(typeof v==="string" && v.trim()){
+      try { const x=JSON.parse(v); return Array.isArray(x)?x:v.split(/\r?\n/).filter(Boolean); }
+      catch { return v.split(/\r?\n/).filter(Boolean); }
+    }
+    return [];
+  };
+  const gallery=parseList(r.galeria);
+  const videos=parseList(r.video);
+  return {
+    id:r.id,
+    title:r.nombre||r.titulo||"",
+    category:r.categoria||"Otros servicios",
+    description:r.descripcion||"",
+    image_url:r.imagen_portada||"",
+    media_urls:[...gallery,...videos],
+    price:r.precio||"",
+    sort_order:Number(r.orden)||0,
+    idioma:r.idioma||"es"
+  };
+}
+  
