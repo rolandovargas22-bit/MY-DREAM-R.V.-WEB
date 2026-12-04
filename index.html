@@ -74,8 +74,10 @@
 <div class="field"><label for="serviceTitle">Nombre del servicio *</label><input id="serviceTitle" required maxlength="100"></div>
 <div class="field"><label for="serviceCategory">Categoría *</label><select id="serviceCategory"><option>Excursiones</option><option>Traslados</option><option>Alquileres de vehículos</option><option>Airbnb</option><option>Resort / hoteles</option><option>Otros servicios</option></select></div>
 <div class="field full"><label for="serviceDescription">Descripción</label><textarea id="serviceDescription" maxlength="2000"></textarea></div>
-<div class="field full"><label for="serviceImage">URL de la foto de portada</label><input id="serviceImage" type="url" placeholder="https://..."></div>
-<div class="field full"><label for="serviceMedia">Fotos o videos adicionales (URLs, una por línea)</label><textarea id="serviceMedia" placeholder="https://...jpg&#10;https://...mp4"></textarea></div>
+<div class="field full"><label for="serviceImage">URL de la foto de portada (opcional)</label><input id="serviceImage" type="url" placeholder="https://..."></div>
+<div class="field full"><label for="serviceCoverFile">O selecciona la foto de portada desde tu teléfono</label><input id="serviceCoverFile" type="file" accept="image/*"><small>También puedes tomar una foto con la cámara si tu teléfono ofrece esa opción.</small></div>
+<div class="field full"><label for="serviceMediaFiles">Subir fotos o videos adicionales desde tu teléfono</label><input id="serviceMediaFiles" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" multiple><small>Puedes seleccionar varias fotos y videos a la vez. Máximo 50 MB por archivo.</small></div>
+<div class="field full"><label for="serviceMedia">Enlaces adicionales (opcional, uno por línea)</label><textarea id="serviceMedia" placeholder="https://...jpg&#10;https://...mp4"></textarea></div>
 <div class="field"><label for="servicePrice">Precio (opcional)</label><input id="servicePrice" maxlength="60" placeholder="Consultar"></div>
 <div class="field"><label for="serviceOrder">Orden (opcional)</label><input id="serviceOrder" type="number" value="0"></div>
 </div><div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:16px"><button class="btn btn-dark" id="saveService" type="submit">Guardar servicio</button><button class="btn btn-outline" id="clearService" type="button">Limpiar</button></div><p class="error" id="adminError"></p></form>
@@ -197,27 +199,50 @@ function editService(id){
   $("serviceMedia").value=(s.media_urls||[]).join("\n");$("servicePrice").value=s.price||"";
   $("serviceOrder").value=s.sort_order||0;
 }
+async function uploadSelectedFiles(fileInput, folder){
+  const files=Array.from(fileInput?.files||[]);
+  const urls=[];
+  for(const file of files){
+    if(file.size>50*1024*1024) throw new Error(`El archivo "${file.name}" supera el límite de 50 MB.`);
+    if(!/^image\//.test(file.type) && !/^video\//.test(file.type)) throw new Error(`El archivo "${file.name}" no es una imagen ni un video compatible.`);
+    const cleanName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"-").replace(/-+/g,"-").slice(-100)||"archivo";
+    const unique=(window.crypto?.randomUUID?.()||(`${Date.now()}-${Math.random().toString(36).slice(2)}`));
+    const path=`${folder}/${Date.now()}-${unique}-${cleanName}`;
+    const {error}=await supabaseClient.storage.from("excursion-media").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type||undefined});
+    if(error) throw new Error(`No se pudo subir "${file.name}": ${error.message}. Comprueba que exista el almacenamiento "excursion-media" y sus permisos.`);
+    const {data}=supabaseClient.storage.from("excursion-media").getPublicUrl(path);
+    if(!data?.publicUrl) throw new Error(`No se pudo obtener el enlace público de "${file.name}".`);
+    urls.push({url:data.publicUrl,type:file.type});
+  }
+  return urls;
+}
 async function saveService(e){
   e.preventDefault();$("adminError").textContent="";
   const title=$("serviceTitle").value.trim(); if(!title)return;
-  const media=$("serviceMedia").value.split(/\r?\n/).map(x=>safeUrl(x.trim())).filter(Boolean);
-  const image=safeUrl($("serviceImage").value.trim());
-  const item={
-    nombre:title,titulo:title,categoria:$("serviceCategory").value,descripcion:$("serviceDescription").value.trim(),
-    imagen_portada:image,galeria:media.filter(x=>!/\.(mp4|webm|mov)(\?.*)?$/i.test(x)),
-    video:media.filter(x=>/\.(mp4|webm|mov)(\?.*)?$/i.test(x)).join("\n"),
-    precio:$("servicePrice").value.trim(),orden:Number($("serviceOrder").value)||0,
-    publicado:true,idioma:lang
-  };
   $("saveService").disabled=true;
   try{
     if(!supabaseClient || !backendReady) throw new Error("No hay conexión de lectura con Supabase. No se guardó nada.");
+    $("adminError").textContent="Subiendo archivos y guardando…";
+    const coverFiles=await uploadSelectedFiles($("serviceCoverFile"),"portadas");
+    const extraFiles=await uploadSelectedFiles($("serviceMediaFiles"),"galeria");
+    const typedMedia=$("serviceMedia").value.split(/\\r?\\n/).map(x=>safeUrl(x.trim())).filter(Boolean);
+    const uploadedMedia=extraFiles.map(x=>x.url);
+    const currentImage=safeUrl($("serviceImage").value.trim());
+    const image=coverFiles[0]?.url||currentImage;
+    const media=[...typedMedia,...uploadedMedia];
+    const item={
+      nombre:title,titulo:title,categoria:$("serviceCategory").value,descripcion:$("serviceDescription").value.trim(),
+      imagen_portada:image,galeria:media.filter(x=>!/\.(mp4|webm|mov)(\?.*)?$/i.test(x)),
+      video:media.filter(x=>/\.(mp4|webm|mov)(\?.*)?$/i.test(x)).join("\\n"),
+      precio:$("servicePrice").value.trim(),orden:Number($("serviceOrder").value)||0,
+      publicado:true,idioma:lang
+    };
     let query=supabaseClient.from("servicios");
     if($("serviceId").value) query=query.update(item).eq("id",$("serviceId").value);
     else query=query.insert(item);
     const {error}=await query; if(error)throw error;
     await loadData();renderAdminList();clearForm();
-    $("adminError").textContent="Servicio guardado correctamente en Supabase.";
+    $("adminError").textContent="Servicio y archivos guardados correctamente en Supabase.";
   }catch(err){$("adminError").textContent="No se pudo guardar: "+err.message}
   finally{$("saveService").disabled=false}
 }
