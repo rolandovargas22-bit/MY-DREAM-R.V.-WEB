@@ -272,11 +272,28 @@ async function login(e){e.preventDefault();$("loginError").textContent="";$("log
 function applyLanguage(){lang=$("language").value;document.documentElement.lang=lang;document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=tr(el.dataset.i18n)});renderFilters();renderServices()}
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).classList.remove("open"));
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("open")}));
-$("language").onchange = applyLanguage; $("editBtn").onclick = openAdmin.
-$("adminAccessBtn").onclick=()=>{$("loginError").textContent="";$("loginModal").classList.add("open")};$("serviceForm").onsubmit=saveService;$("clearService").onclick=clearForm;$("saveSettings").onclick=saveSettings;
-$("logoutBtn").onclick=async()=>{if(supabaseClient)await supabaseClient.auth.signOut();session=null;setAdminButton();$("adminModal").classList.remove("open")};
+
+// Idioma
+$("language").onchange=applyLanguage;
+$("editBtn").onclick=openAdmin;
+$("adminAccessBtn").onclick=()=>{
+  $("loginError").textContent="";
+  $("loginModal").classList.add("open");
+};
+$("loginForm").onsubmit=login;
+$("serviceForm").onsubmit=saveService;
+$("clearService").onclick=clearForm;
+$("saveSettings").onclick=saveSettings;
+
+$("logoutBtn").onclick=async()=>{
+  if(supabaseClient) await supabaseClient.auth.signOut();
+  session=null;
+  setAdminButton();
+  $("adminModal").classList.remove("open");
+};
+
 $("year").textContent=new Date().getFullYear();
-// Idioma inicial según las preferencias del teléfono u ordenador del visitante.
+  inicial según las preferencias del teléfono u ordenador del visitante.
 lang = detectDeviceLanguage();
 $("language").value = lang;
 document.documentElement.lang = lang;
