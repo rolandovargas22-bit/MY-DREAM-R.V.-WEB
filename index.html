@@ -168,18 +168,16 @@ function normalizeRow(r){
     }
     return [];
   };
-  const gallery=parseList(r.galeria);
-  const videos=parseList(r.video);
   return {
     id:r.id,
-    title:r.nombre||r.titulo||"",
+    title:r.nombre||"",
     category:r.categoria||"Otros servicios",
     description:r.descripcion||"",
-    image_url:r.imagen||r.imagen_portada||r.portada||"",
-    media_urls:[...gallery,...videos],
+    image_url:r.imagen_portada||"",
+    media_urls:parseList(r.galeria),
     price:r.precio||"",
     sort_order:Number(r.orden)||0,
-    idioma:r.idioma||"es"
+    idioma:r.idioma||r.idiomas||"es"
   };
 }
 function isAdminUser(user){if(!user)return false;const email=(user.email||"").toLowerCase();return user.app_metadata?.role==="admin"||user.app_metadata?.roles?.includes("admin")||ADMIN_EMAILS.includes(email)}
@@ -217,34 +215,46 @@ async function uploadSelectedFiles(fileInput, folder){
   return urls;
 }
 async function saveService(e){
-  e.preventDefault();$("adminError").textContent="";
-  const title=$("serviceTitle").value.trim(); if(!title)return;
+  e.preventDefault();
+  $("adminError").textContent="";
+  const title=$("serviceTitle").value.trim();
+  if(!title)return;
   $("saveService").disabled=true;
   try{
     if(!supabaseClient || !backendReady) throw new Error("No hay conexión de lectura con Supabase. No se guardó nada.");
     $("adminError").textContent="Subiendo archivos y guardando…";
     const coverFiles=await uploadSelectedFiles($("serviceCoverFile"),"portadas");
     const extraFiles=await uploadSelectedFiles($("serviceMediaFiles"),"galeria");
-    const typedMedia=$("serviceMedia").value.split(/\\r?\\n/).map(x=>safeUrl(x.trim())).filter(Boolean);
+    const typedMedia=$("serviceMedia").value.split(/\r?\n/).map(x=>safeUrl(x.trim())).filter(Boolean);
     const uploadedMedia=extraFiles.map(x=>x.url);
     const currentImage=safeUrl($("serviceImage").value.trim());
     const image=coverFiles[0]?.url||currentImage;
-    const media=[...typedMedia,...uploadedMedia];
+    const media=[...new Set([...typedMedia,...uploadedMedia])];
     const item={
-      titulo:title,categoria:$("serviceCategory").value,descripcion:$("serviceDescription").value.trim(),
-      imagen:image,galeria:media.filter(x=>!/\.(mp4|webm|mov)(\?.*)?$/i.test(x)),
-      video:media.filter(x=>/\.(mp4|webm|mov)(\?.*)?$/i.test(x)).join("\n"),
-      precio:$("servicePrice").value.trim(),orden:Number($("serviceOrder").value)||0,
-      publicado:true,idioma:lang
+      nombre:title,
+      categoria:$("serviceCategory").value,
+      descripcion:$("serviceDescription").value.trim(),
+      imagen_portada:image,
+      galeria:media,
+      precio:$("servicePrice").value.trim(),
+      orden:Number($("serviceOrder").value)||0,
+      publicado:true,
+      idioma:lang
     };
     let query=supabaseClient.from("servicios");
     if($("serviceId").value) query=query.update(item).eq("id",$("serviceId").value);
     else query=query.insert(item);
-    const {error}=await query; if(error)throw error;
-    await loadData();renderAdminList();clearForm();
+    const {error}=await query;
+    if(error)throw error;
+    await loadData();
+    renderAdminList();
+    clearForm();
     $("adminError").textContent="Servicio y archivos guardados correctamente en Supabase.";
-  }catch(err){$("adminError").textContent="No se pudo guardar: "+err.message}
-  finally{$("saveService").disabled=false}
+  }catch(err){
+    $("adminError").textContent="No se pudo guardar: "+err.message;
+  }finally{
+    $("saveService").disabled=false;
+  }
 }
 async function deleteService(id){
   if(!confirm("¿Seguro que deseas eliminar este servicio?"))return;
