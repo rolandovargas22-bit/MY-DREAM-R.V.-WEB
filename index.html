@@ -277,7 +277,7 @@ async function login(e){e.preventDefault();$("loginError").textContent="";$("log
 function applyLanguage(){lang=$("language").value;document.documentElement.lang=lang;document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=tr(el.dataset.i18n)});renderFilters();renderServices()}
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).classList.remove("open"));
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("open")}));
-$("language").onchange=applyLanguage;$("editBtn").onclick=openAdmin;$("adminAccessBtn").onclick=()=>{if(session?.user&&isAdminUser(session.user)){openAdmin()}else{$("loginError").textContent="";$("loginModal").classList.add("open")}};$("loginForm").onsubmit=login;$("serviceForm").onsubmit=saveService;$("clearService").onclick=clearForm;$("saveSettings").onclick=saveSettings;
+$("language").onchange=applyLanguage;$("editBtn").onclick=openAdmin;$("adminAccessBtn").onclick=async()=>{try{if(supabaseClient)await supabaseClient.auth.signOut();session=null;setAdminButton();$("loginError").textContent="";$("loginEmail").value="";$("loginPassword").value="";$("loginModal").classList.add("open")}catch(e){console.error(e);$("loginError").textContent="No se pudo cerrar la sesión anterior. Inténtalo de nuevo."}};$("loginForm").onsubmit=login;$("serviceForm").onsubmit=saveService;$("clearService").onclick=clearForm;$("saveSettings").onclick=saveSettings;
 $("logoutBtn").onclick=async()=>{if(supabaseClient)await supabaseClient.auth.signOut();session=null;setAdminButton();$("adminModal").classList.remove("open")};
 $("year").textContent=new Date().getFullYear();
 // Idioma inicial según las preferencias del teléfono u ordenador del visitante.
@@ -285,7 +285,7 @@ lang = detectDeviceLanguage();
 $("language").value = lang;
 document.documentElement.lang = lang;
 document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=tr(el.dataset.i18n)});
-try{if(window.supabase?.createClient) supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)}catch(e){console.error(e)}
+try{if(window.supabase?.createClient) supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}})}catch(e){console.error(e)}
 if(supabaseClient){supabaseClient.auth.onAuthStateChange((_event,newSession)=>{session=newSession;setAdminButton()});supabaseClient.auth.getSession().then(({data})=>{session=data.session;setAdminButton()})}
 localLoad();loadData();
 </script>
