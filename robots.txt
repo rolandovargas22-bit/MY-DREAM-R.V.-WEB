@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rolandovargas22-bit.github.io/MY-DREAM-R.V.-WEB/sitemap.xml
